@@ -273,12 +273,19 @@
     return '[mock] Невідома команда: ' + cmd;
   }
 
+  // Як asterisk-cli.js у FreePBX: на клік СИНХРОННО «Loading...», відповідь з $.post —
+  // пізніше, новим <pre>. Розширення має чекати саме відповідь, а не заглушку.
+  const AJAX_DELAY_MS = 150;
+
   sendBtn.addEventListener('click', () => {
     const raw = cmdInput.value;
     if (!raw.trim()) return;
+    setOutput('Loading...');
     const response = generateResponse(raw);
-    setOutput(response);
-    logCmd(raw, response);
+    setTimeout(() => {
+      setOutput(response);
+      logCmd(raw, response);
+    }, AJAX_DELAY_MS);
   });
 
   document.getElementById('resetMock').addEventListener('click', () => {

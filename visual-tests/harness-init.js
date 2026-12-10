@@ -53,14 +53,14 @@
     } else if (scenario === 'one-conf') {
       showBanner('Завантажую перелік конф → обираю 5500 → kick-кнопки з\'являються одразу з відповіддю. Увімкни повтор — кнопки переживуть кожне оновлення.');
       document.querySelector('.loadConfs').click();
-      // loadAllConfs async: dropdown з'являється в мікрозадачі після відповіді моку.
+      // Мок відповідає як FreePBX — через AJAX_DELAY_MS (150 мс) після «Loading...», тож чекаємо з запасом.
       setTimeout(() => {
         const select = document.querySelector('.ext-output select');
         if (select) {
           select.value = '5500';
           select.dispatchEvent(new Event('change'));
         }
-      }, 50);
+      }, 400);
 
     } else if (scenario === 'calls') {
       showBanner('Автоматично натиснуто «Показати дзвінки».');
@@ -92,7 +92,7 @@
       // Спершу один прямий клік, щоб одразу побачити підсвітку.
       document.querySelector('.showCallsDetailed').click();
       // А потім вмикаємо інтервал — кожні 5с буде новий рендер pre[2] + переалоковка підсвітки.
-      setTimeout(() => document.querySelector('.onRepeat').click(), 50);
+      setTimeout(() => document.querySelector('.onRepeat').click(), 400);
 
     } else if (scenario === 'kick-all-confirm' || scenario === 'dial') {
       document.querySelector('.loadConfs').click();
@@ -110,13 +110,13 @@
             document.querySelector('.dialToConf').click();
             document.querySelector('.onRepeat').click();
           }
-        }, 50);
-      }, 50);
+        }, 400);
+      }, 400);
 
     } else if (scenario === 'tokens') {
       showBanner('Канали й номери у виводі підкреслені пунктиром. Клік по першому каналу відкрив меню: «У поле «Номер»» підставить 200, «Підсвітити» — сам канал.');
       document.querySelector('.showCallsDetailed').click();
-      setTimeout(() => document.querySelector('pre#cli-output .lazy-token').click(), 50);
+      setTimeout(() => document.querySelector('pre#cli-output .lazy-token').click(), 400);
     }
   }, 50);
 })();

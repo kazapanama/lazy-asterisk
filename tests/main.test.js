@@ -512,6 +512,54 @@ describe('loadAllConfs', () => {
     expect(options[2].text).toBe('5501 — 1 учасник 🔒')
   })
 
+  // Справжній FreePBX (asterisk-cli.js): на клік синхронно ставить <pre>Loading...</pre>,
+  // відповідь з $.post приходить пізніше НОВИМ <pre>. Раніше sendAndWait брав «Loading...»
+  // за відповідь → «Зараз немає конференцій».
+  test('waits past the synchronous "Loading..." placeholder FreePBX shows on click', async () => {
+    const { window, document } = bootDOM()
+    const output = () => document.querySelectorAll('pre')[2]
+    const swap = (html) => {
+      const fresh = document.createElement('pre')
+      fresh.innerHTML = html
+      output().replaceWith(fresh)
+    }
+    document.getElementById('send').addEventListener('click', () => swap('Loading...'))
+
+    window.loadAllConfs()
+    await tick()
+    expect(document.querySelector('.ext-output p')).toBeNull() // ще чекаємо, не «немає конференцій»
+
+    swap(confList(confRow('50003', 10)))
+    await tick()
+    const options = [...document.querySelectorAll('.ext-output select option')].slice(1)
+    expect(options.map(o => o.text)).toEqual(['50003 — 10 учасників'])
+  })
+
+  // Про запас: таблиця з <br> замість \n і з &nbsp; — textContent тоді один суцільний рядок.
+  const realFormats = {
+    'lines joined with <br>': (rows) => confList(...rows).split('\n').join('<br>'),
+    'columns padded with &nbsp;': (rows) => confList(...rows).replace(/ /g, '&nbsp;'),
+    '<br> + &nbsp; together': (rows) => confList(...rows).replace(/ /g, '&nbsp;').split('\n').join('<br>'),
+    'wide name column (as on the real PBX)': (rows) => [
+      'Conference Bridge Name                           Users  Marked Locked Muted',
+      '================================================ ====== ====== ====== =====',
+      ...rows.map(r => r.replace(/^(\S+) +/, (_, n) => n.padEnd(49))),
+    ].join('\n'),
+  }
+  for (const [label, render] of Object.entries(realFormats)) {
+    test(`parses confbridge list when ${label}`, async () => {
+      const { window, document } = bootDOM()
+      window.loadAllConfs()
+      document.querySelectorAll('pre')[2].innerHTML = render([confRow('50001', 1), confRow('50002', 2, 'Yes')])
+      await tick()
+
+      const options = [...document.querySelectorAll('.ext-output select option')].slice(1)
+      expect(options.map(o => o.value)).toEqual(['50001', '50002'])
+      expect(options[0].text).toBe('50001 — 1 учасник')
+      expect(options[1].text).toBe('50002 — 2 учасники 🔒')
+    })
+  }
+
   test('stale output with 3+ digit numbers is NOT turned into fake conferences', async () => {
     const { window, document } = bootDOM()
     // Попередня команда: учасники конференції / дзвінки — повно чисел.

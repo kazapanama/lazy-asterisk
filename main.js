@@ -746,10 +746,13 @@ function initExtension() {
 
 }
 
-// Рядки таблиці `confbridge list`: ім'я, Users, Marked, Locked, [Muted].
-// Шапка, роздільник "====" і будь-який інший текст під шаблон не підпадають:
-// там немає двох чисел поспіль у 2-й і 3-й колонках.
-const CONF_ROW_REGEX = /^[ \t]*(\S+)[ \t]+(\d+)[ \t]+(\d+)[ \t]+(\S+)/gm
+// Рядки таблиці `confbridge list`: ім'я, Users, Marked, Locked (Yes/No), [Muted].
+// НЕ прив'язуємось до кінців рядків і не вимагаємо саме пробілів: справжній FreePBX
+// може ламати рядки <br>-ами (у textContent їх немає — таблиця злипається в один рядок)
+// і ставити &nbsp; ( ). \s покриває і те, і те. Рядки шукаємо лише ПІСЛЯ
+// роздільника "====" (див. parseConfList), а Locked має бути словом Yes/No — тож
+// шапка й інший текст під шаблон не підпадають.
+const CONF_ROW_REGEX = /(?<!\S)(\S+)\s+(\d+)\s+(\d+)\s+(yes|no|locked|unlocked)(?!\S)/gi
 
 function confOptionText(name, users, locked) {
     return `${name} — ${users} ${pluralUk(users, 'учасник', 'учасники', 'учасників')}${locked ? ' 🔒' : ''}`
@@ -763,7 +766,9 @@ function updateConfOption(confNumber, count) {
 }
 
 function parseConfList(text) {
-    return [...text.matchAll(CONF_ROW_REGEX)].map(m => ({
+    // Тіло таблиці — все після останнього "=" роздільника (якщо його нема — весь текст).
+    const body = text.slice(text.lastIndexOf('=') + 1)
+    return [...body.matchAll(CONF_ROW_REGEX)].map(m => ({
         name: m[1],
         users: Number(m[2]),
         locked: /^(yes|locked)$/i.test(m[4]),
@@ -786,6 +791,9 @@ async function loadAllConfs() {
     outputDiv.innerHTML = ''
 
     if (confs.length === 0) {
+        // Якщо у виводі є числа, а розібрати не вдалося, — формат знову інший. Сирий текст
+        // у консоль (JSON показує \n,   тощо), щоб було видно, що саме прийшло.
+        if (/\d{3,}/.test(text)) console.warn('confbridge list не розібрано:', JSON.stringify(text))
         selectedConf = ''
         const warningIfEmpty = document.createElement('p')
         warningIfEmpty.innerText = 'Зараз немає конференцій :('
