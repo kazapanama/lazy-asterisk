@@ -1,6 +1,6 @@
 {
   "name": "lazy-extension",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Chrome extension for FreePBX Asterisk CLI — Астеріск для лінивих",
   "type": "module",

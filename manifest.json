@@ -1,6 +1,6 @@
 {
   "name": "Астеріск для лінивих",
-  "version": "0.2",
+  "version": "0.3",
   "manifest_version": 3,
   "content_scripts": [
     {
