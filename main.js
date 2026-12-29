@@ -245,7 +245,7 @@ function injectChannelButtons(pre, className, label, onClick) {
     let count = 0
     const newLines = lines.map(line => line.replace(CHANNEL_REGEX, (match) => {
         count++
-        return `<button class="${className} lazy-decor" data-sip="${match}" style="margin-right: 5px; cursor: pointer;">${label}</button>${match}`
+        return `<button class="${className} lazy-decor" data-sip="${match.replace(/"/g, '&quot;')}" style="margin-right: 5px; cursor: pointer;">${label}</button>${match}`
     }))
     if (count === 0) return 0
 

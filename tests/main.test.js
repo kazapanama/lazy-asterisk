@@ -1250,6 +1250,16 @@ describe('highlight', () => {
 })
 
 describe('showCallsDetailed', () => {
+  test('a quote in a channel name stays inside data-sip', async () => {
+    const { window, document } = bootDOM()
+    window.showCallsDetailed()
+    respond(document, 'SIP/200"onclick="x()" from-internal Up\n')
+    await tick()
+    const btn = document.querySelectorAll('pre')[2].querySelector('.generated-hangup-btn')
+    expect(btn.dataset.sip).toBe('SIP/200"onclick="x()"')
+    expect(btn.getAttribute('onclick')).toBeNull()
+  })
+
   test('adds a hangup button before every channel in pre[2]', async () => {
     const { window, document } = bootDOM()
 
